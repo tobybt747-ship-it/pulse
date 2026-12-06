@@ -12,6 +12,12 @@ a card with a status light, checked from your phone.
 Native Kotlin + Jetpack Compose, Material You (dynamic colour on Android 12+),
 no accounts, no analytics, no server.
 
+<p align="center">
+  <img src="docs/list.png" width="31%" alt="Site cards" />
+  <img src="docs/dark.png" width="31%" alt="Dark theme" />
+  <img src="docs/empty.png" width="31%" alt="Empty state" />
+</p>
+
 ## Install
 
 ```bash
