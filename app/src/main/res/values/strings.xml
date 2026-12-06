@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="tagline">a little heartbeat for your bookmarks</string>
+    <string name="add_sites">Add sites</string>
+    <string name="check_all">Check all</string>
+    <string name="search_hint">Search your sites</string>
+    <string name="empty_title">Nothing to watch yet</string>
+    <string name="empty_body">Drop in a list of sites — one per line — and every one gets a card with a status light.</string>
+    <string name="import_hint">https://example.com/\nnews.ycombinator.com\nhttps://theindex.moe/</string>
+    <string name="import_help">One site per line. Bare domains are fine — https:// gets added for you.</string>
+    <string name="status_working">Working</string>
+    <string name="status_human">Needs a human</string>
+    <string name="status_down">Down</string>
+    <string name="status_unknown">Not checked</string>
+    <string name="status_checking">Checking…</string>
+</resources>
