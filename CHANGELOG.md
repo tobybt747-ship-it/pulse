@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — 10 December 2026
+
+- The summary line is now a card you can collapse: tap it to shrink down to a
+  single row with the headline and three colour-coded counters, tap again for the
+  full sentence and Working / Needs a human / Down pills.
+- The collapsed or expanded choice is remembered between launches.
+- Slightly tighter spacing under the summary so more cards fit on screen.
+
 ## 1.0.0 — 6 December 2026
 
 - First release: paste a list of sites, get a card per site with a live status

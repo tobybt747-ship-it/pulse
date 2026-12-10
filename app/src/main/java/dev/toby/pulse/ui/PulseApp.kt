@@ -2,6 +2,10 @@ package dev.toby.pulse.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,8 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +84,7 @@ import kotlinx.coroutines.launch
 fun PulseApp(viewModel: PulseViewModel) {
     val sites by viewModel.sites.collectAsStateWithLifecycle()
     val checking by viewModel.checking.collectAsStateWithLifecycle()
+    val summaryExpanded by viewModel.summaryExpanded.collectAsStateWithLifecycle()
 
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("all") }
@@ -213,7 +221,11 @@ fun PulseApp(viewModel: PulseViewModel) {
                         .fillMaxSize()
                         .padding(horizontal = 20.dp),
                 ) {
-                    SummaryHeader(sites = sites)
+                    SummaryHeader(
+                        sites = sites,
+                        expanded = summaryExpanded,
+                        onToggle = { viewModel.setSummaryExpanded(!summaryExpanded) },
+                    )
                     SearchField(query = query, onQueryChange = { query = it })
                     Spacer(Modifier.height(12.dp))
                     FilterRow(
@@ -282,12 +294,17 @@ fun PulseApp(viewModel: PulseViewModel) {
 }
 
 @Composable
-private fun SummaryHeader(sites: List<Site>) {
+private fun SummaryHeader(
+    sites: List<Site>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
     val total = sites.size
     val up = sites.count { it.result?.state == SiteState.UP }
     val warn = sites.count { it.result?.state == SiteState.WARN }
     val down = sites.count { it.result?.state == SiteState.DOWN }
     val unchecked = sites.count { it.result == null }
+    val checked = up + warn + down
 
     val title = when {
         total == 0 || unchecked == total ->
@@ -306,18 +323,125 @@ private fun SummaryHeader(sites: List<Site>) {
         }
     }
 
-    Column(Modifier.padding(top = 14.dp, bottom = 18.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "summaryChevron",
+    )
+
+    Surface(
+        onClick = onToggle,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 14.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .animateContentSize()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    style = if (expanded) {
+                        MaterialTheme.typography.headlineSmall
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (checked > 0) {
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        StatDot(up, SiteState.UP)
+                        StatDot(warn, SiteState.WARN)
+                        StatDot(down, SiteState.DOWN)
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Collapse summary" else "Expand summary",
+                    modifier = Modifier
+                        .size(22.dp)
+                        .rotate(chevron),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(Modifier.padding(top = 10.dp)) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (checked > 0) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (up > 0) StatPill(up, "Working", SiteState.UP)
+                            if (warn > 0) StatPill(warn, "Needs a human", SiteState.WARN)
+                            if (down > 0) StatPill(down, "Down", SiteState.DOWN)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatDot(count: Int, state: SiteState) {
+    val (_, dot) = statusColors(state)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(dot),
         )
-        Spacer(Modifier.height(4.dp))
         Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            text = count.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun StatPill(count: Int, label: String, state: SiteState) {
+    val (container, content) = statusColors(state)
+    Surface(shape = RoundedCornerShape(50), color = container) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(content),
+            )
+            Text(
+                text = "$count $label",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }
 
