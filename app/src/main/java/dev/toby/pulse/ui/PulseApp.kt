@@ -2,10 +2,6 @@ package dev.toby.pulse.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,11 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -47,8 +41,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,10 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,12 +69,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PulseApp(viewModel: PulseViewModel) {
     val sites by viewModel.sites.collectAsStateWithLifecycle()
     val checking by viewModel.checking.collectAsStateWithLifecycle()
-    val summaryExpanded by viewModel.summaryExpanded.collectAsStateWithLifecycle()
 
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("all") }
@@ -160,45 +148,6 @@ fun PulseApp(viewModel: PulseViewModel) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PulseMark()
-                        Spacer(Modifier.width(11.dp))
-                        Column {
-                            Text("Pulse", style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                text = "a little heartbeat for your bookmarks",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.checkAll() },
-                        enabled = checking.isEmpty() && sites.isNotEmpty(),
-                    ) {
-                        if (checking.isNotEmpty()) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(Icons.Default.Refresh, contentDescription = "Check all sites")
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showImport = true },
@@ -208,74 +157,83 @@ fun PulseApp(viewModel: PulseViewModel) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            if (sites.isEmpty()) {
-                EmptyState(onAdd = { showImport = true })
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp),
-                ) {
-                    SummaryHeader(
-                        sites = sites,
-                        expanded = summaryExpanded,
-                        onToggle = { viewModel.setSummaryExpanded(!summaryExpanded) },
+        if (sites.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                HeaderBar(
+                    checking = checking.isNotEmpty(),
+                    canCheckAll = false,
+                    onCheckAll = { viewModel.checkAll() },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                Box(Modifier.weight(1f)) {
+                    EmptyState(onAdd = { showImport = true })
+                }
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 292.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 110.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        HeaderBar(
+                            checking = checking.isNotEmpty(),
+                            canCheckAll = sites.isNotEmpty(),
+                            onCheckAll = { viewModel.checkAll() },
+                        )
+                        SummaryHeader(sites = sites)
+                        SearchField(query = query, onQueryChange = { query = it })
+                        Spacer(Modifier.height(12.dp))
+                        FilterRow(
+                            filter = filter,
+                            counts = counts,
+                            onFilterChange = { filter = it },
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
+                items(filtered, key = { it.id }) { site ->
+                    SiteCard(
+                        site = site,
+                        checking = checking.contains(site.id),
+                        now = now,
+                        onOpen = { openSite(site) },
+                        onCheck = { viewModel.check(listOf(site.id)) },
+                        onRemove = { removeSite(site) },
                     )
-                    SearchField(query = query, onQueryChange = { query = it })
-                    Spacer(Modifier.height(12.dp))
-                    FilterRow(
-                        filter = filter,
-                        counts = counts,
-                        onFilterChange = { filter = it },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 292.dp),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(filtered, key = { it.id }) { site ->
-                            SiteCard(
-                                site = site,
-                                checking = checking.contains(site.id),
-                                now = now,
-                                onOpen = { openSite(site) },
-                                onCheck = { viewModel.check(listOf(site.id)) },
-                                onRemove = { removeSite(site) },
-                            )
-                        }
-                        if (filtered.isEmpty()) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(22.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                }
+                if (filtered.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = "No sites match that.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(
+                                    onClick = {
+                                        query = ""
+                                        filter = "all"
+                                    },
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(28.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = "No sites match that.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        TextButton(
-                                            onClick = {
-                                                query = ""
-                                                filter = "all"
-                                            },
-                                        ) {
-                                            Text("Clear filters")
-                                        }
-                                    }
+                                    Text("Clear filters")
                                 }
                             }
                         }
@@ -294,17 +252,53 @@ fun PulseApp(viewModel: PulseViewModel) {
 }
 
 @Composable
-private fun SummaryHeader(
-    sites: List<Site>,
-    expanded: Boolean,
-    onToggle: () -> Unit,
+private fun HeaderBar(
+    checking: Boolean,
+    canCheckAll: Boolean,
+    onCheckAll: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PulseMark()
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Pulse", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "a little heartbeat for your bookmarks",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(
+            onClick = onCheckAll,
+            enabled = !checking && canCheckAll,
+        ) {
+            if (checking) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(Icons.Default.Refresh, contentDescription = "Check all sites")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryHeader(sites: List<Site>) {
     val total = sites.size
     val up = sites.count { it.result?.state == SiteState.UP }
     val warn = sites.count { it.result?.state == SiteState.WARN }
     val down = sites.count { it.result?.state == SiteState.DOWN }
     val unchecked = sites.count { it.result == null }
-    val checked = up + warn + down
 
     val title = when {
         total == 0 || unchecked == total ->
@@ -323,125 +317,18 @@ private fun SummaryHeader(
         }
     }
 
-    val chevron by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 220),
-        label = "summaryChevron",
-    )
-
-    Surface(
-        onClick = onToggle,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 14.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .animateContentSize()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = if (expanded) {
-                        MaterialTheme.typography.headlineSmall
-                    } else {
-                        MaterialTheme.typography.titleMedium
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (checked > 0) {
-                    Spacer(Modifier.width(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    ) {
-                        StatDot(up, SiteState.UP)
-                        StatDot(warn, SiteState.WARN)
-                        StatDot(down, SiteState.DOWN)
-                    }
-                }
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse summary" else "Expand summary",
-                    modifier = Modifier
-                        .size(22.dp)
-                        .rotate(chevron),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(Modifier.padding(top = 10.dp)) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (checked > 0) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (up > 0) StatPill(up, "Working", SiteState.UP)
-                            if (warn > 0) StatPill(warn, "Needs a human", SiteState.WARN)
-                            if (down > 0) StatPill(down, "Down", SiteState.DOWN)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatDot(count: Int, state: SiteState) {
-    val (_, dot) = statusColors(state)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(
-            Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(dot),
-        )
+    Column(Modifier.padding(top = 14.dp, bottom = 18.dp)) {
         Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun StatPill(count: Int, label: String, state: SiteState) {
-    val (container, content) = statusColors(state)
-    Surface(shape = RoundedCornerShape(50), color = container) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(content),
-            )
-            Text(
-                text = "$count $label",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = content,
-                maxLines = 1,
-            )
-        }
     }
 }
 

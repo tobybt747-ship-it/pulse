@@ -25,14 +25,6 @@ class PulseViewModel(application: Application) : AndroidViewModel(application) {
     private val _checking = MutableStateFlow<Set<String>>(emptySet())
     val checking = _checking.asStateFlow()
 
-    private val _summaryExpanded = MutableStateFlow(store.summaryExpanded())
-    val summaryExpanded = _summaryExpanded.asStateFlow()
-
-    fun setSummaryExpanded(expanded: Boolean) {
-        _summaryExpanded.value = expanded
-        store.setSummaryExpanded(expanded)
-    }
-
     fun add(text: String): Int {
         val known = _sites.value.map { it.url.lowercase() }.toMutableSet()
         val fresh = UrlTools.parseList(text)

@@ -21,7 +21,7 @@ no accounts, no analytics, no server.
 ## Install
 
 ```bash
-adb install -r Pulse-1.1.apk
+adb install -r Pulse-1.1.1.apk
 ```
 
 Or open the folder in Android Studio and hit Run. The APK lives at
@@ -45,9 +45,8 @@ AGP 9.5 uses its built-in Kotlin support, so there is no separate Kotlin plugin.
 - **Tap a card** to open the site. **↻** checks one card, the top-bar arrow checks
   everything. **🗑** removes it, with undo.
 - **Search** by domain or page title; the chips filter by status.
-- **Tap the summary card** to collapse it to a single compact row — headline plus
-  colour-coded counters — and tap again for the full sentence and status pills.
-  Pulse remembers which you prefer.
+- **Scroll down** and the title bar, summary, search and filters slide away with
+  the list; scroll up to bring them back.
 - Sites are re-checked every five minutes while the app is open, and on launch
   when a result is more than ten minutes old.
 - Each check uses a browser user-agent, follows redirects, reads at most ~300 KB

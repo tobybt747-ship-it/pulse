@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 — 10 December 2026
+
+- The whole header — title bar, summary, search and filters — now lives in the
+  scrolling list, so it slides out of the way when you scroll down and comes back
+  when you scroll up.
+- Replaces the tap-to-collapse summary from 1.1.0.
+
 ## 1.1.0 — 10 December 2026
 
 - The summary line is now a card you can collapse: tap it to shrink down to a

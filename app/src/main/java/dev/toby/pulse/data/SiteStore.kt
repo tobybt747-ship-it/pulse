@@ -55,12 +55,6 @@ class SiteStore(context: Context) {
         prefs.edit().putString(KEY, array.toString()).apply()
     }
 
-    fun summaryExpanded(): Boolean = prefs.getBoolean(KEY_SUMMARY_EXPANDED, true)
-
-    fun setSummaryExpanded(expanded: Boolean) {
-        prefs.edit().putBoolean(KEY_SUMMARY_EXPANDED, expanded).apply()
-    }
-
     private fun readResult(json: JSONObject): CheckResult = CheckResult(
         state = runCatching { SiteState.valueOf(json.optString("state")) }.getOrDefault(SiteState.DOWN),
         reason = json.optString("reason", "Unreachable"),
@@ -72,6 +66,5 @@ class SiteStore(context: Context) {
 
     private companion object {
         const val KEY = "sites_json"
-        const val KEY_SUMMARY_EXPANDED = "summary_expanded"
     }
 }
